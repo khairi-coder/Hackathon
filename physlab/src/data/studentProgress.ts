@@ -94,6 +94,15 @@ export function updateStudentPendulumProgress(student: StudentProfile, update: P
   return next
 }
 
+export function resetStudentSavedProgress(student: StudentProfile) {
+  const progressKey = getStudentPendulumProgressKey(student)
+  const equipmentKey = `physlab.simplePendulumEquipmentPassed:${student.name.trim().toLowerCase()}:${student.grade.trim().toLowerCase()}`
+  window.localStorage.removeItem(progressKey)
+  window.localStorage.removeItem(equipmentKey)
+  if (!student.name.trim() && !student.grade.trim()) window.localStorage.removeItem(ANONYMOUS_STUDENT_KEY)
+  window.dispatchEvent(new CustomEvent(PROGRESS_EVENT, { detail: { key: progressKey, reset: true } }))
+}
+
 export function subscribeToStudentProgress(onChange: () => void) {
   const handleCustomEvent = () => onChange()
   const handleStorageEvent = (event: StorageEvent) => {

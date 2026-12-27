@@ -7,7 +7,7 @@ import {
 import { Icon, type IconName } from './Icon'
 import SimplePendulumExperiment, { PendulumPreparation } from './SimplePendulumExperiment'
 import type { StudentProfile } from '../data/studentProfile'
-import { readStudentPendulumProgress, subscribeToStudentProgress, updateStudentPendulumProgress, type StudentPendulumProgress } from '../data/studentProgress'
+import { readStudentPendulumProgress, resetStudentSavedProgress, subscribeToStudentProgress, updateStudentPendulumProgress, type StudentPendulumProgress } from '../data/studentProgress'
 import './StudentDashboard.css'
 
 export type DashboardView = 'dashboard' | 'library' | 'progress' | 'results' | 'settings'
@@ -17,6 +17,7 @@ type StudentDashboardProps = {
   onViewChange: (view: DashboardView) => void
   student: StudentProfile
   onProfileChange: (profile: StudentProfile) => void
+  onResetSavedData: () => void
 }
 
 function getInitials(name: string) {
@@ -541,10 +542,11 @@ function ResultsPage({ progress }: { progress: StudentPendulumProgress }) {
   </section>
 }
 
-function SettingsPage({ student, onProfileChange }: { student: StudentProfile; onProfileChange: (profile: StudentProfile) => void }) {
+function SettingsPage({ student, onProfileChange, onResetSavedData }: { student: StudentProfile; onProfileChange: (profile: StudentProfile) => void; onResetSavedData: () => void }) {
   const [weeklySummary, setWeeklySummary] = useState(true)
   const [reducedMotion, setReducedMotion] = useState(false)
   const [editingProfile, setEditingProfile] = useState(false)
+  const [confirmReset, setConfirmReset] = useState(false)
   const [name, setName] = useState(student.name)
   const [grade, setGrade] = useState(student.grade)
   return <section className="dashboard-page-section"><div className="page-heading-row"><div><span className="panel-kicker">MAKE IT YOURS</span><h2>Settings</h2><p>These demo preferences are saved only while this page is open.</p></div></div>
@@ -553,11 +555,12 @@ function SettingsPage({ student, onProfileChange }: { student: StudentProfile; o
       <div className="settings-divider" />
       <div className="setting-row"><div><b>Weekly learning summary</b><p>Show a quick recap of your recent practical activity.</p></div><button className={`setting-switch${weeklySummary ? ' is-on' : ''}`} role="switch" aria-checked={weeklySummary} aria-label="Weekly learning summary" onClick={() => setWeeklySummary(!weeklySummary)}><span /></button></div>
       <div className="setting-row"><div><b>Reduce interface motion</b><p>Use fewer movement effects while navigating the dashboard.</p></div><button className={`setting-switch${reducedMotion ? ' is-on' : ''}`} role="switch" aria-checked={reducedMotion} aria-label="Reduce interface motion" onClick={() => setReducedMotion(!reducedMotion)}><span /></button></div>
+      <section className="settings-reset-zone" aria-labelledby="reset-saved-data-title"><div><span className="panel-kicker">CLEAR YOUR DEVICE DATA</span><h3 id="reset-saved-data-title">Reset saved data</h3><p>Clear your saved profile, equipment check, pendulum readings, and assessment score from this device.</p></div>{confirmReset ? <div className="settings-reset-confirm" role="alert"><b>Reset all your saved PhysLab data?</b><span>This cannot be undone. Your practical will start fresh.</span><div><button className="dashboard-outline-button" type="button" onClick={() => setConfirmReset(false)}>Keep my data</button><button className="settings-reset-button is-confirm" type="button" onClick={onResetSavedData}>Reset everything</button></div></div> : <button className="settings-reset-button" type="button" onClick={() => setConfirmReset(true)}>Reset saved data</button>}</section>
     </div>
   </section>
 }
 
-export default function StudentDashboard({ view, onViewChange, student, onProfileChange }: StudentDashboardProps) {
+export default function StudentDashboard({ view, onViewChange, student, onProfileChange, onResetSavedData }: StudentDashboardProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null)
   const [, refreshProgress] = useReducer((revision: number) => revision + 1, 0)
@@ -589,7 +592,7 @@ export default function StudentDashboard({ view, onViewChange, student, onProfil
           {view === 'library' && (selectedExperiment ? <ExperimentDetails item={selectedExperiment} student={student} onBack={() => setSelectedExperimentId(null)} onFinish={() => handleViewChange('dashboard')} /> : <ExperimentLibrary onOpenExperiment={openExperiment} />)}
           {view === 'progress' && <ProgressPage progress={pendulumProgress} />}
           {view === 'results' && <ResultsPage progress={pendulumProgress} />}
-          {view === 'settings' && <SettingsPage student={student} onProfileChange={onProfileChange} />}
+          {view === 'settings' && <SettingsPage student={student} onProfileChange={onProfileChange} onResetSavedData={() => { resetStudentSavedProgress(student); onResetSavedData() }} />}
           <footer className="dashboard-footer"><span>PHYS<span>LAB</span> STUDENT WORKSPACE</span><span>Keep observing. Keep asking.</span></footer>
         </main>
       </div>

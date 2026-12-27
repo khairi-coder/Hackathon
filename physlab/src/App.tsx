@@ -125,7 +125,7 @@ function App() {
   }, [])
 
   if (screen === 'dashboard') {
-    return <StudentDashboard view={dashboardView} onViewChange={setDashboardView} student={studentProfile ?? { name: 'Student', grade: '' }} onProfileChange={(profile) => { window.localStorage.setItem(STUDENT_PROFILE_STORAGE_KEY, JSON.stringify(profile)); setStudentProfile(profile) }} />
+    return <StudentDashboard view={dashboardView} onViewChange={setDashboardView} student={studentProfile ?? { name: 'Student', grade: '' }} onProfileChange={(profile) => { window.localStorage.setItem(STUDENT_PROFILE_STORAGE_KEY, JSON.stringify(profile)); setStudentProfile(profile) }} onResetSavedData={() => { window.localStorage.removeItem(STUDENT_PROFILE_STORAGE_KEY); setStudentProfile(null); setDashboardView('dashboard'); setScreen('landing'); window.location.hash = '#top' }} />
   }
 
   return (
