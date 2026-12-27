@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import StudentDashboard, { type DashboardView } from './components/StudentDashboard'
 import { Icon } from './components/Icon'
+import { getStudentProfile, type StudentProfile, STUDENT_PROFILE_STORAGE_KEY } from './data/studentProfile'
 import './App.css'
 
-function Header() {
+function Header({ onExplore }: { onExplore: () => void }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const closeMenu = () => setMenuOpen(false)
   return (
@@ -16,12 +17,40 @@ function Header() {
         <Icon name={menuOpen ? 'x' : 'menu'} size={21} />
       </button>
       <nav className={menuOpen ? 'main-nav is-open' : 'main-nav'} aria-label="Main navigation">
-        <a href="#library" onClick={closeMenu}>Experiments</a>
+        <button className="main-nav-link" onClick={() => { closeMenu(); onExplore() }}>Experiments</button>
         <a href="#how-it-works" onClick={closeMenu}>How it works</a>
         <a href="#about" onClick={closeMenu}>For educators</a>
-        <a className="nav-cta" href="#library" onClick={closeMenu}>Explore experiments <Icon name="arrow" size={16} /></a>
+        <button className="nav-cta" onClick={() => { closeMenu(); onExplore() }}>Explore experiments <Icon name="arrow" size={16} /></button>
       </nav>
     </header>
+  )
+}
+
+function StudentProfileSetup({ onSave, onClose }: { onSave: (profile: StudentProfile) => void; onClose: () => void }) {
+  const [name, setName] = useState('')
+  const [grade, setGrade] = useState('')
+
+  const saveProfile = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const profile = { name: name.trim(), grade: grade.trim() }
+    onSave(profile)
+  }
+
+  return (
+    <div className="profile-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
+      <section className="profile-dialog" role="dialog" aria-modal="true" aria-labelledby="profile-dialog-title">
+        <button className="profile-dialog-close" type="button" aria-label="Close student setup" onClick={onClose}><Icon name="x" size={18} /></button>
+        <span className="profile-dialog-kicker">YOUR STUDENT PROFILE</span>
+        <h2 id="profile-dialog-title">Let’s set up your lab space.</h2>
+        <p>Add a name or nickname and grade if you’d like. Both details are optional.</p>
+        <form onSubmit={saveProfile}>
+          <label>Your name or nickname (optional)<input autoFocus maxLength={40} value={name} onChange={(event) => setName(event.target.value)} placeholder="For example, Sam" /></label>
+          <label>Grade or school year (optional)<input maxLength={40} value={grade} onChange={(event) => setGrade(event.target.value)} placeholder="For example, Grade 9 or JSS 3" /></label>
+          <div className="profile-dialog-actions"><button className="button button-primary profile-save-button" type="submit">Continue to PhysLab <Icon name="arrow" size={16} /></button><button className="profile-dialog-skip" type="button" onClick={() => onSave({ name: '', grade: '' })}>Skip for now</button></div>
+        </form>
+        <small>You can add or change these details later in Settings. They’re saved on this device.</small>
+      </section>
+    </div>
   )
 }
 
@@ -58,6 +87,25 @@ function HeroVisual() {
 function App() {
   const [screen, setScreen] = useState<'landing' | 'dashboard'>('landing')
   const [dashboardView, setDashboardView] = useState<DashboardView>('dashboard')
+  const [studentProfile, setStudentProfile] = useState<StudentProfile | null>(() => getStudentProfile())
+  const [showProfileSetup, setShowProfileSetup] = useState(false)
+
+  const startExploring = () => {
+    if (!studentProfile) {
+      setShowProfileSetup(true)
+      return
+    }
+    setDashboardView('library')
+    window.location.hash = '#library'
+  }
+
+  const saveStudentProfile = (profile: StudentProfile) => {
+    window.localStorage.setItem(STUDENT_PROFILE_STORAGE_KEY, JSON.stringify(profile))
+    setStudentProfile(profile)
+    setShowProfileSetup(false)
+    setDashboardView('library')
+    window.location.hash = '#library'
+  }
 
   useEffect(() => {
     // A full page load always starts at home, even if the previous URL had an app-view hash.
@@ -77,20 +125,20 @@ function App() {
   }, [])
 
   if (screen === 'dashboard') {
-    return <StudentDashboard view={dashboardView} onViewChange={setDashboardView} />
+    return <StudentDashboard view={dashboardView} onViewChange={setDashboardView} student={studentProfile ?? { name: 'Student', grade: '' }} onProfileChange={(profile) => { window.localStorage.setItem(STUDENT_PROFILE_STORAGE_KEY, JSON.stringify(profile)); setStudentProfile(profile) }} />
   }
 
   return (
     <div className="app-shell" id="top">
       <div className="site-container">
-        <Header />
+        <Header onExplore={startExploring} />
         <main>
           <section className="hero" aria-labelledby="hero-title">
             <div className="hero-copy">
               <div className="eyebrow"><span className="eyebrow-line"/> PHYSICS, MADE HANDS-ON</div>
               <h1 id="hero-title">Big ideas.<br/><span>Real experiments.</span></h1>
               <p className="hero-intro">Explore the laws that shape our world. Run interactive experiments, follow your curiosity, and see the physics for yourself.</p>
-              <div className="hero-actions"><a className="button button-primary" href="#library">Start exploring <Icon name="arrow" size={17}/></a><a className="button button-secondary" href="#how-it-works"><span className="play-icon"><Icon name="play" size={13}/></span> See how it works</a></div>
+              <div className="hero-actions"><button className="button button-primary" onClick={startExploring}>Start exploring <Icon name="arrow" size={17}/></button><a className="button button-secondary" href="#how-it-works"><span className="play-icon"><Icon name="play" size={13}/></span> See how it works</a></div>
               <div className="hero-proof"><div className="proof-avatars"><span>A</span><span>M</span><span>J</span><span>+</span></div><p><b>Curiosity is the best tool.</b><br/>Join learners already in the lab.</p></div>
             </div>
             <HeroVisual />
@@ -106,12 +154,13 @@ function App() {
           <section className="learning-band" id="how-it-works">
             <div className="learning-symbol"><div className="symbol-orbit orbit-one"/><div className="symbol-orbit orbit-two"/><span><Icon name="spark" size={24}/></span></div>
             <div><div className="eyebrow"><span className="eyebrow-line"/> YOUR CURIOSITY, YOUR WAY</div><h2>Learn by doing.<br/><span>Remember for life.</span></h2><p>Adjust variables, make a prediction, and watch what happens. Each experiment turns a big idea into something you can see and understand.</p></div>
-            <a className="button button-primary" href="#library">Find your first experiment <Icon name="arrow" size={17}/></a>
+            <button className="button button-primary" onClick={startExploring}>Find your first experiment <Icon name="arrow" size={17}/></button>
           </section>
           <section className="educator-note" id="about"><span className="educator-icon"><Icon name="flask" size={18}/></span><p><b>Built for curious classrooms.</b> A safe space to test ideas, make mistakes, and build real understanding.</p><a href="mailto:hello@physlab.edu">For educators <Icon name="arrow" size={15}/></a></section>
         </main>
         <footer className="site-footer"><a className="brand footer-brand" href="#top"><span className="brand-mark"><Icon name="logo" size={19}/></span><span>phys<span className="brand-accent">lab</span></span></a><span>Physics is all around you. Start exploring.</span><span>© 2026 PhysLab</span></footer>
       </div>
+      {showProfileSetup && <StudentProfileSetup onSave={saveStudentProfile} onClose={() => setShowProfileSetup(false)} />}
     </div>
   )
 }
