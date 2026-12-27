@@ -341,9 +341,10 @@ export function PendulumPreparation() {
   </section>
 }
 
-export default function SimplePendulumExperiment({ experiment, onBack, student }: {
+export default function SimplePendulumExperiment({ experiment, onBack, onFinish, student }: {
   experiment: Experiment
   onBack: () => void
+  onFinish: () => void
   student: StudentProfile
 }) {
   const [setupComplete, setSetupComplete] = useState(() => readStudentPendulumProgress(student).assemblyCompleted)
@@ -353,6 +354,7 @@ export default function SimplePendulumExperiment({ experiment, onBack, student }
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
   const elapsedRef = useRef(0)
   const [readings, setReadings] = useState<Reading[]>(() => readStudentPendulumProgress(student).readings)
+  const [assessmentComplete, setAssessmentComplete] = useState(() => Boolean(readStudentPendulumProgress(student).assessmentSubmittedAt))
   const [confirmClearReadings, setConfirmClearReadings] = useState(false)
   const period = 2 * Math.PI * Math.sqrt(length / GRAVITY)
   const currentAngle = releaseAngle * Math.cos((2 * Math.PI * elapsedSeconds) / period)
@@ -393,6 +395,7 @@ export default function SimplePendulumExperiment({ experiment, onBack, student }
   }), [readings])
 
   const addReading = () => {
+    setAssessmentComplete(false)
     const measuredTime = isRunning ? elapsedRef.current : elapsedSeconds
     const measuredOscillations = Math.floor(measuredTime / period)
     if (isRunning) {
@@ -410,16 +413,19 @@ export default function SimplePendulumExperiment({ experiment, onBack, student }
   }
 
   const updateReading = (id: string, field: keyof Omit<Reading, 'id'>, value: string) => {
+    setAssessmentComplete(false)
     updateStudentPendulumProgress(student, { assessmentScore: null, assessmentSubmittedAt: null })
     setReadings((current) => current.map((reading) => reading.id === id ? { ...reading, [field]: value } : reading))
   }
 
   const removeReading = (id: string) => {
+    setAssessmentComplete(false)
     updateStudentPendulumProgress(student, { assessmentScore: null, assessmentSubmittedAt: null })
     setReadings((current) => current.filter((reading) => reading.id !== id))
   }
 
   const clearReadings = () => {
+    setAssessmentComplete(false)
     setReadings([])
     updateStudentPendulumProgress(student, { readings: [], assessmentScore: null, assessmentSubmittedAt: null })
     setConfirmClearReadings(false)
@@ -524,10 +530,10 @@ export default function SimplePendulumExperiment({ experiment, onBack, student }
           period: reading.period,
         }))}
         onReturnToTable={() => document.getElementById('observations-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-        onAssessmentSubmit={(score) => updateStudentPendulumProgress(student, { assessmentScore: score, assessmentSubmittedAt: new Date().toISOString() })}
+        onAssessmentSubmit={(score) => { setAssessmentComplete(true); updateStudentPendulumProgress(student, { assessmentScore: score, assessmentSubmittedAt: new Date().toISOString() }) }}
       />
 
-      <footer className="pendulum-workspace-footer"><span>PHYSICS PRACTICAL · SIMPLE PENDULUM</span><button className="pendulum-back-button" onClick={onBack}>Return to experiment details <Icon name="arrow" size={15} /></button></footer>
+      <footer className="pendulum-workspace-footer"><span>PHYSICS PRACTICAL · SIMPLE PENDULUM</span>{assessmentComplete ? <button className="pendulum-primary-button finish-practical-button" onClick={onFinish}><Icon name="check" size={15} /> Finish Practical</button> : <button className="pendulum-back-button" onClick={onBack}>Return to experiment details <Icon name="arrow" size={15} /></button>}</footer>
     </div>
   )
 }

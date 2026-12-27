@@ -79,6 +79,7 @@
 .simulation-clock.is-counting svg { animation:clock-pulse 1s ease-in-out infinite alternate; }
 @keyframes clock-pulse { to { opacity:.45; } }
 .period-equation > small { display:block; margin-top:7px; color:#86a5ae; font-size:10px; line-height:1.5; }
+.finish-practical-button { min-height:42px; padding:0 16px; font-size:12px; }
 .add-reading-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 10px; padding:11px 12px; border:1px solid rgba(98,225,235,.16); border-radius:5px; background:rgba(47,151,174,.055); }
 .add-reading-toolbar > div { display:grid; gap:4px; }
 .add-reading-toolbar b { color:#d9edef; font:600 12px 'Manrope',sans-serif; }

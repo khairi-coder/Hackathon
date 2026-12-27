@@ -456,7 +456,7 @@ function EquipmentIdentification({ apparatus, onComplete, onReadGuide, storageKe
   )
 }
 
-function ExperimentDetails({ item, onBack, student }: { item: Experiment; onBack: () => void; student: StudentProfile }) {
+function ExperimentDetails({ item, onBack, onFinish, student }: { item: Experiment; onBack: () => void; onFinish: () => void; student: StudentProfile }) {
   const [showComingSoon, setShowComingSoon] = useState(false)
   const [showExperimentWorkspace, setShowExperimentWorkspace] = useState(false)
   const [equipmentTestPassed, setEquipmentTestPassed] = useState(() => window.localStorage.getItem(getPendulumEquipmentPassKey(student)) !== null)
@@ -470,7 +470,7 @@ function ExperimentDetails({ item, onBack, student }: { item: Experiment; onBack
   }, [equipmentTestPassed, needsEquipmentCheck, student])
 
   if (showExperimentWorkspace && item.id === 'simple-pendulum') {
-    return <SimplePendulumExperiment experiment={item} student={student} onBack={() => setShowExperimentWorkspace(false)} />
+    return <SimplePendulumExperiment experiment={item} student={student} onBack={() => setShowExperimentWorkspace(false)} onFinish={onFinish} />
   }
 
   return (
@@ -586,7 +586,7 @@ export default function StudentDashboard({ view, onViewChange, student, onProfil
           <a className="dashboard-home-link" href="#top"><Icon name="home" size={14} /> Back to PhysLab homepage</a>
           {view !== 'dashboard' && <div className="dashboard-page-title"><div><span className="panel-kicker">PHYSICS LEARNING SPACE</span><h1>{heading.title}</h1><p>{heading.subtitle}</p></div></div>}
           {view === 'dashboard' && <DashboardHome onViewChange={handleViewChange} onStartPractical={() => openExperiment('simple-pendulum')} onOpenExperiment={openExperiment} student={student} progress={pendulumProgress} />}
-          {view === 'library' && (selectedExperiment ? <ExperimentDetails item={selectedExperiment} student={student} onBack={() => setSelectedExperimentId(null)} /> : <ExperimentLibrary onOpenExperiment={openExperiment} />)}
+          {view === 'library' && (selectedExperiment ? <ExperimentDetails item={selectedExperiment} student={student} onBack={() => setSelectedExperimentId(null)} onFinish={() => handleViewChange('dashboard')} /> : <ExperimentLibrary onOpenExperiment={openExperiment} />)}
           {view === 'progress' && <ProgressPage progress={pendulumProgress} />}
           {view === 'results' && <ResultsPage progress={pendulumProgress} />}
           {view === 'settings' && <SettingsPage student={student} onProfileChange={onProfileChange} />}
