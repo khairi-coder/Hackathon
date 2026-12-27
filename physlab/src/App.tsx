@@ -57,7 +57,7 @@ function StudentProfileSetup({ onSave, onClose }: { onSave: (profile: StudentPro
 function HeroVisual() {
   return (
     <div className="hero-visual" aria-label="Illustration of a pendulum experiment and live measurement graph" role="img">
-      <div className="visual-topline"><span><i /> LIVE SIMULATION</span><span>EXP 01 / 08</span></div>
+      <div className="visual-topline"><span><i /> LIVE SIMULATION</span><span>EXP 01 / 01</span></div>
       <div className="visual-stage">
         <div className="stage-label label-angle">θ <b>18.4°</b></div>
         <div className="pendulum">

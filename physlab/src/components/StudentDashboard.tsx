@@ -2,7 +2,6 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import {
   experiments,
   learningProgress,
-  recentActivities,
   type Experiment,
 } from '../data/dashboardData'
 import { Icon, type IconName } from './Icon'
@@ -35,8 +34,8 @@ const navigation: { id: DashboardView; label: string; icon: IconName }[] = [
 const viewTitles: Record<DashboardView, { title: string; subtitle: string }> = {
   dashboard: { title: 'Your workspace', subtitle: 'A quick look at your learning so far.' },
   library: { title: 'Experiment library', subtitle: 'Choose a practical and learn by trying it.' },
-  progress: { title: 'My progress', subtitle: 'See the ground you’ve covered across physics.' },
-  results: { title: 'Your results', subtitle: 'A record of practicals you’ve completed.' },
+  progress: { title: 'My progress', subtitle: 'Track your saved Simple Pendulum practical.' },
+  results: { title: 'Your results', subtitle: 'Review your Simple Pendulum readings and assessment.' },
   settings: { title: 'Settings', subtitle: 'Personalize your PhysLab workspace.' },
 }
 
@@ -53,7 +52,7 @@ function dashboardExperiments(progress: StudentPendulumProgress) {
   const progressPercent = pendulumProgressPercent(progress)
   return experiments.map((experiment) => experiment.id === 'simple-pendulum'
     ? { ...experiment, progress: progressPercent, status: progressPercent === 100 ? 'Completed' as const : progressPercent > 0 ? 'In progress' as const : 'Not started' as const }
-    : experiment)
+    : { ...experiment, progress: 0, status: 'Not started' as const })
 }
 
 function ProgressBar({ value, color = 'blue' }: { value: number; color?: string }) {
@@ -124,20 +123,21 @@ function DashboardTopbar({ onMenuClick, onViewChange, student }: { onMenuClick: 
   )
 }
 
-function ExperimentTile({ item, onOpen }: { item: Experiment; onOpen: () => void }) {
+function ExperimentTile({ item, status, assessmentScore, onOpen }: { item: Experiment; status: Experiment['status']; assessmentScore: number | null; onOpen: () => void }) {
   return (
     <article className="dashboard-experiment-card">
       <div className={`dashboard-experiment-icon ${item.accent}`}><Icon name={item.icon} size={20} /></div>
       <div className="dashboard-experiment-body">
         <div className="dashboard-card-meta"><span>{item.topic}</span><span className="meta-dot">·</span><span>{item.difficulty}</span></div>
         <h3>{item.name}</h3>
+        <div className={`practical-status-label${status === 'Completed' ? ' is-complete' : ''}`}><span>{status}</span>{assessmentScore !== null && <b>Assessment {assessmentScore}%</b>}</div>
         <div className="dashboard-card-foot"><span><Icon name="clock" size={13} /> {item.duration}</span><button onClick={onOpen}>View practical <Icon name="arrow" size={14} /></button></div>
       </div>
     </article>
   )
 }
 
-function DashboardHome({ onViewChange, student, progress }: { onViewChange: (view: DashboardView) => void; student: StudentProfile; progress: StudentPendulumProgress }) {
+function DashboardHome({ onViewChange, onStartPractical, onOpenExperiment, student, progress }: { onViewChange: (view: DashboardView) => void; onStartPractical: () => void; onOpenExperiment: (experimentId: string) => void; student: StudentProfile; progress: StudentPendulumProgress }) {
   const progressExperiments = dashboardExperiments(progress)
   const completed = progressExperiments.filter((experiment) => experiment.status === 'Completed').length
   const inProgress = progressExperiments.filter((experiment) => experiment.status === 'In progress').length
@@ -145,7 +145,7 @@ function DashboardHome({ onViewChange, student, progress }: { onViewChange: (vie
   const mechanicsProgress = Math.round(progressExperiments.filter((experiment) => experiment.topic === 'Mechanics').reduce((sum, experiment) => sum + experiment.progress, 0) / progressExperiments.filter((experiment) => experiment.topic === 'Mechanics').length)
   const featured = experiments.slice(0, 3)
   const experimentById = new Map(experiments.map((experiment) => [experiment.id, experiment]))
-  const activities = progress.updatedAt ? [{ id: 'simple-pendulum-live', experimentId: 'simple-pendulum', action: progress.assessmentSubmittedAt ? 'Completed' as const : 'Continued' as const, when: new Date(progress.updatedAt).toLocaleString(), detail: progress.assessmentSubmittedAt ? `Assessment submitted with a score of ${progress.assessmentScore ?? 0}%. ${progress.readings.length} readings saved.` : `${progress.readings.length} readings saved in your pendulum practical.` }, ...recentActivities.filter((activity) => activity.experimentId !== 'simple-pendulum')] : recentActivities
+  const activities = progress.updatedAt ? [{ id: 'simple-pendulum-live', experimentId: 'simple-pendulum', action: progress.assessmentSubmittedAt ? 'Completed' as const : progress.startedAt ? 'Continued' as const : 'Started' as const, when: new Date(progress.updatedAt).toLocaleString(), detail: progress.assessmentSubmittedAt ? `Assessment submitted with a score of ${progress.assessmentScore ?? 0}%. ${progress.readings.length} readings saved.` : progress.startedAt ? `${progress.readings.length} readings saved in your pendulum practical.` : `Equipment check: ${progress.equipmentLatestScore ?? 0}% on the latest of ${progress.equipmentAttempts} attempts.` }] : []
 
   return (
     <>
@@ -153,14 +153,14 @@ function DashboardHome({ onViewChange, student, progress }: { onViewChange: (vie
         <div>
           <div className="dashboard-eyebrow"><span /> YOUR LEARNING, IN MOTION</div>
           <h1>{student.name ? `Welcome back, ${student.name}` : 'Welcome back'}<span>.</span></h1>
-          <p>Ready to turn another big question into something you can see? Pick up where you left off or explore a new practical.</p>
+          <p>Ready to see physics in motion? Start the Simple Pendulum practical or continue from where you left off.</p>
         </div>
-        <button className="dashboard-primary-button" onClick={() => onViewChange('library')}>Explore experiments <Icon name="arrow" size={16} /></button>
+        <button className="dashboard-primary-button" onClick={onStartPractical}>Start Practical <Icon name="arrow" size={16} /></button>
         <div className="welcome-decoration" aria-hidden="true"><span className="welcome-orbit orbit-a" /><span className="welcome-orbit orbit-b" /><Icon name="atom" size={31} /></div>
       </section>
 
       <section className="dashboard-stats" aria-label="Progress overview">
-        <article className="dashboard-stat-card"><span className="stat-icon blue"><Icon name="check" size={17} /></span><div><span className="stat-label">EXPERIMENTS COMPLETED</span><b>{completed}<small> / {experiments.length}</small></b><span className="stat-foot">You’re building momentum</span></div><span className="stat-trend">+1 this week</span></article>
+        <article className="dashboard-stat-card"><span className="stat-icon blue"><Icon name="check" size={17} /></span><div><span className="stat-label">EXPERIMENTS COMPLETED</span><b>{completed}<small> / {experiments.length}</small></b><span className="stat-foot">{progress.assessmentSubmittedAt ? `Assessment score: ${progress.assessmentScore ?? 0}%` : inProgress ? 'Complete the assessment to finish' : 'Start the practical to begin'}</span></div><span className="stat-trend">{completed ? 'Completed' : inProgress ? 'In progress' : 'Not started'}</span></article>
         <article className="dashboard-stat-card"><span className="stat-icon cyan"><Icon name="activity" size={18} /></span><div><span className="stat-label">IN PROGRESS</span><b>{inProgress}<small> practical</small></b><span className="stat-foot">Ready when you are</span></div><span className="stat-mini-bars"><i /><i /><i /><i /></span></article>
         <article className="dashboard-stat-card"><span className="stat-icon violet"><Icon name="chart" size={18} /></span><div><span className="stat-label">LEARNING PROGRESS</span><b>{overallProgress}<small>% overall</small></b><span className="stat-foot">Based on your practical progress</span></div><span className="stat-ring"><span>{overallProgress}%</span></span></article>
       </section>
@@ -175,22 +175,23 @@ function DashboardHome({ onViewChange, student, progress }: { onViewChange: (vie
               return <article className="activity-row" key={activity.id}>
                 <span className={`activity-symbol ${experiment.accent}`}><Icon name={experiment.icon} size={16} /></span>
                 <div className="activity-copy"><div><b>{experiment.name}</b><span className={`activity-status ${activity.action.toLowerCase()}`}>{activity.action}</span></div><p>{activity.detail}</p><time>{activity.when}</time></div>
-                <button className="activity-open" aria-label={`Open ${experiment.name}`} onClick={() => onViewChange('library')}><Icon name="arrow" size={16} /></button>
+                <button className="activity-open" aria-label={`Open ${experiment.name}`} onClick={() => onOpenExperiment(experiment.id)}><Icon name="arrow" size={16} /></button>
               </article>
             })}
+            {activities.length === 0 && <div className="dashboard-empty"><Icon name="activity" size={18} /><b>No lab activity yet</b><span>Start the Simple Pendulum practical to see your saved progress here.</span></div>}
           </div>
         </section>
         <section className="dashboard-panel learning-panel" aria-labelledby="learning-title">
           <div className="panel-heading"><div><span className="panel-kicker">SMALL STEPS ADD UP</span><h2 id="learning-title">Learning progress</h2></div><span className="progress-total">{overallProgress}%</span></div>
           <p className="panel-description">Your progress across the topics you’ve explored.</p>
-          <div className="topic-progress-list">{learningProgress.map((topic) => { const value = topic.topic === 'Mechanics' ? mechanicsProgress : topic.value; return <div className="topic-progress" key={topic.topic}><div><span>{topic.topic}</span><b>{value}%</b></div><ProgressBar value={value} color={topic.color} /></div> })}</div>
+          <div className="topic-progress-list">{learningProgress.map((topic) => { const topicExperiments = progressExperiments.filter((experiment) => experiment.topic === topic.topic); const value = topic.topic === 'Mechanics' ? mechanicsProgress : topicExperiments.length ? Math.round(topicExperiments.reduce((sum, experiment) => sum + experiment.progress, 0) / topicExperiments.length) : 0; return <div className="topic-progress" key={topic.topic}><div><span>{topic.topic}</span><b>{value}%</b></div><ProgressBar value={value} color={topic.color} /></div> })}</div>
           <button className="dashboard-panel-link" onClick={() => onViewChange('progress')}>See my progress <Icon name="arrow" size={14} /></button>
         </section>
       </div>
 
       <section className="featured-section" aria-labelledby="featured-title">
-        <div className="panel-heading featured-heading"><div><span className="panel-kicker">PICK UP A PRACTICAL</span><h2 id="featured-title">Featured experiments</h2></div><button className="dashboard-text-button" onClick={() => onViewChange('library')}>Open library <Icon name="arrow" size={14} /></button></div>
-        <div className="dashboard-experiment-grid">{featured.map((item) => <ExperimentTile key={item.id} item={item} onOpen={() => onViewChange('library')} />)}</div>
+        <div className="panel-heading featured-heading"><div><span className="panel-kicker">YOUR HACKATHON PRACTICAL</span><h2 id="featured-title">Simple Pendulum</h2></div><button className="dashboard-text-button" onClick={() => onViewChange('library')}>View practical details <Icon name="arrow" size={14} /></button></div>
+        <div className="dashboard-experiment-grid">{featured.map((item) => <ExperimentTile key={item.id} item={item} status={progressExperiments.find((experiment) => experiment.id === item.id)?.status ?? 'Not started'} assessmentScore={item.id === 'simple-pendulum' ? progress.assessmentScore : null} onOpen={() => onOpenExperiment(item.id)} />)}</div>
       </section>
     </>
   )
@@ -494,28 +495,21 @@ function ExperimentDetails({ item, onBack, student }: { item: Experiment; onBack
   )
 }
 
-function ExperimentLibrary({ student }: { student: StudentProfile }) {
+function ExperimentLibrary({ onOpenExperiment }: { onOpenExperiment: (experimentId: string) => void }) {
   const [query, setQuery] = useState('')
   const [activeTopic, setActiveTopic] = useState('All topics')
-  const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null)
   const filteredExperiments = useMemo(() => experiments.filter((experiment) => {
     const matchesTopic = activeTopic === 'All topics' || experiment.topic === activeTopic
     const searchableText = `${experiment.name} ${experiment.topic} ${experiment.difficulty} ${experiment.description}`
     return matchesTopic && searchableText.toLowerCase().includes(query.trim().toLowerCase())
   }), [activeTopic, query])
-  const selectedExperiment = experiments.find((experiment) => experiment.id === selectedExperimentId)
-
-  if (selectedExperiment) {
-    return <ExperimentDetails item={selectedExperiment} student={student} onBack={() => setSelectedExperimentId(null)} />
-  }
-
   return (
     <section className="dashboard-page-section">
-      <div className="page-heading-row library-heading"><div><span className="panel-kicker">LEARN BY EXPLORING</span><h2>Experiment library</h2><p>Choose a practical, explore the physics, and see what you discover.</p></div><label className="library-search"><Icon name="search" size={17} /><input aria-label="Search experiments" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search experiments" /></label></div>
+      <div className="page-heading-row library-heading"><div><span className="panel-kicker">ONE COMPLETE PRACTICAL</span><h2>Experiment library</h2><p>Study the Simple Pendulum, record your readings and check what you learned.</p></div><label className="library-search"><Icon name="search" size={17} /><input aria-label="Search experiments" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search Simple Pendulum" /></label></div>
       <div className="topic-filter-area"><span className="filter-label">FILTER BY TOPIC</span><div className="topic-filter-list" aria-label="Filter by physics topic">{experimentTopics.map((topic) => <button key={topic} className={`topic-filter${activeTopic === topic ? ' is-active' : ''}`} aria-pressed={activeTopic === topic} onClick={() => setActiveTopic(topic)}>{topic}</button>)}</div></div>
-      <div className="library-filter-note"><span><b>{filteredExperiments.length}</b> {filteredExperiments.length === 1 ? 'practical' : 'practicals'}</span><span>Beginner friendly · No equipment needed</span></div>
-      {filteredExperiments.length ? <div className="library-card-grid">{filteredExperiments.map((item) => <LibraryExperimentCard key={item.id} item={item} onOpen={() => setSelectedExperimentId(item.id)} />)}</div> : <div className="dashboard-empty library-empty"><Icon name="search" size={20} /><b>No experiments match those filters</b><span>Try a different search or choose another topic.</span><button className="dashboard-outline-button" onClick={() => { setQuery(''); setActiveTopic('All topics') }}>Clear search and filters</button></div>}
-      <p className="demo-note"><Icon name="spark" size={15} /> Sample experiments are ready to explore. Interactive workspaces will be added in a later stage.</p>
+      <div className="library-filter-note"><span><b>{filteredExperiments.length}</b> {filteredExperiments.length === 1 ? 'practical' : 'practicals'}</span><span>Guided learning · Interactive simulation · Results and assessment</span></div>
+      {filteredExperiments.length ? <div className="library-card-grid">{filteredExperiments.map((item) => <LibraryExperimentCard key={item.id} item={item} onOpen={() => onOpenExperiment(item.id)} />)}</div> : <div className="dashboard-empty library-empty"><Icon name="search" size={20} /><b>No experiments match those filters</b><span>Try a different search or choose another topic.</span><button className="dashboard-outline-button" onClick={() => { setQuery(''); setActiveTopic('All topics') }}>Clear search and filters</button></div>}
+      <p className="demo-note"><Icon name="spark" size={15} /> Simple Pendulum is the current complete practical. More experiments can be added after this one is ready.</p>
     </section>
   )
 }
@@ -524,17 +518,15 @@ function ProgressPage({ progress }: { progress: StudentPendulumProgress }) {
   const progressExperiments = dashboardExperiments(progress)
   const finished = progressExperiments.filter((experiment) => experiment.status === 'Completed').length
   const overall = Math.round(progressExperiments.reduce((sum, experiment) => sum + experiment.progress, 0) / progressExperiments.length)
-  const mechanics = Math.round(progressExperiments.filter((experiment) => experiment.topic === 'Mechanics').reduce((sum, experiment) => sum + experiment.progress, 0) / progressExperiments.filter((experiment) => experiment.topic === 'Mechanics').length)
   const validReadings = progress.readings.filter((reading) => Number(reading.length) > 0 && Number(reading.oscillations) > 0 && Number(reading.totalTime) > 0)
   return <section className="dashboard-page-section"><div className="page-heading-row"><div><span className="panel-kicker">YOUR LEARNING JOURNEY</span><h2>My progress</h2><p>Your Simple Pendulum activity is saved on this device and updates as you work.</p></div><div className="progress-summary"><span>OVERALL PROGRESS</span><b>{overall}<small>%</small></b></div></div>
-    <div className="progress-page-grid"><article className="dashboard-panel progress-topic-panel"><div className="panel-heading"><div><span className="panel-kicker">BY TOPIC</span><h2>Topic progress</h2></div><Icon name="chart" size={19} /></div>{learningProgress.map((topic) => { const value = topic.topic === 'Mechanics' ? mechanics : topic.value; return <div className="large-topic-progress" key={topic.topic}><div><b>{topic.topic}</b><span>{value}%</span></div><ProgressBar value={value} color={topic.color} /></div> })}</article>
+    <div className="progress-page-grid"><article className="dashboard-panel progress-topic-panel"><div className="panel-heading"><div><span className="panel-kicker">BY TOPIC</span><h2>Topic progress</h2></div><Icon name="chart" size={19} /></div>{learningProgress.map((topic) => { const topicExperiments = progressExperiments.filter((experiment) => experiment.topic === topic.topic); const value = topicExperiments.length ? Math.round(topicExperiments.reduce((sum, experiment) => sum + experiment.progress, 0) / topicExperiments.length) : 0; return <div className="large-topic-progress" key={topic.topic}><div><b>{topic.topic}</b><span>{value}%</span></div><ProgressBar value={value} color={topic.color} /></div> })}</article>
       <article className="dashboard-panel progress-milestone"><span className="milestone-icon"><Icon name="trophy" size={20} /></span><span className="panel-kicker">PRACTICAL MILESTONE</span><h3>{finished} practical{finished === 1 ? '' : 's'} completed</h3><p>Every completed experiment adds another piece to your physics toolkit.</p><div className="milestone-track"><span style={{ width: `${Math.min((finished / experiments.length) * 100, 100)}%` }} /></div><small>{finished} of {experiments.length} practicals</small></article></div>
-    <div className="dashboard-panel experiment-progress-panel"><div className="panel-heading"><div><span className="panel-kicker">YOUR PRACTICALS</span><h2>Experiment progress</h2></div></div>{progressExperiments.map((experiment) => <div className="experiment-progress-row" key={experiment.id}><span className={`activity-symbol ${experiment.accent}`}><Icon name={experiment.icon} size={15} /></span><div><b>{experiment.name}</b><span>{experiment.id === 'simple-pendulum' ? `${validReadings.length} valid readings · ${progress.equipmentPassed ? 'equipment check passed' : 'equipment check not passed'}` : experiment.topic}</span></div><div className="experiment-row-progress"><ProgressBar value={experiment.progress} color={experiment.accent} /></div><span className="experiment-row-percent">{experiment.progress}%</span></div>)}</div>
+    <div className="dashboard-panel experiment-progress-panel"><div className="panel-heading"><div><span className="panel-kicker">YOUR PRACTICALS</span><h2>Experiment progress</h2></div></div>{progressExperiments.map((experiment) => <div className="experiment-progress-row" key={experiment.id}><span className={`activity-symbol ${experiment.accent}`}><Icon name={experiment.icon} size={15} /></span><div><b>{experiment.name}</b><span>{experiment.id === 'simple-pendulum' ? `${validReadings.length} valid readings · ${progress.equipmentPassed ? 'equipment check passed' : progress.equipmentAttempts ? `last equipment score ${progress.equipmentLatestScore}%` : 'equipment check not attempted'}${progress.assessmentSubmittedAt ? ` · assessment ${progress.assessmentScore}%` : ''}` : experiment.topic}</span></div><div className="experiment-row-progress"><ProgressBar value={experiment.progress} color={experiment.accent} /></div><span className="experiment-row-percent">{experiment.progress}%</span></div>)}</div>
   </section>
 }
 
 function ResultsPage({ progress }: { progress: StudentPendulumProgress }) {
-  const completedExperiments = experiments.filter((experiment) => experiment.status === 'Completed')
   const pendulumReadings = progress.readings.flatMap((reading, index) => {
     const length = Number(reading.length)
     const oscillations = Number(reading.oscillations)
@@ -542,11 +534,10 @@ function ResultsPage({ progress }: { progress: StudentPendulumProgress }) {
     if (!(length > 0 && oscillations > 0 && totalTime > 0)) return []
     return [{ trial: index + 1, length, oscillations, totalTime, period: totalTime / oscillations }]
   })
-  const savedResultsCount = completedExperiments.length + (pendulumReadings.length ? 1 : 0)
+  const savedResultsCount = pendulumReadings.length ? 1 : 0
   return <section className="dashboard-page-section"><div className="page-heading-row"><div><span className="panel-kicker">OBSERVE, RECORD, REFLECT</span><h2>Results</h2><p>Your saved Simple Pendulum readings and assessment result appear here.</p></div><span className="results-count"><Icon name="check" size={15} /> {savedResultsCount} saved result{savedResultsCount === 1 ? '' : 's'}</span></div>
     {pendulumReadings.length > 0 && <article className="result-card pendulum-saved-result"><span className="dashboard-experiment-icon blue"><Icon name="target" size={20} /></span><div className="result-main"><div className="dashboard-card-meta"><span>MECHANICS</span><span className="meta-dot">·</span><span>SIMPLE PENDULUM</span></div><h3>Simple Pendulum</h3><p>{progress.assessmentSubmittedAt ? `Assessment score: ${progress.assessmentScore ?? 0}%.` : 'Practical in progress.'} Your readings are saved on this device.</p><div className="saved-pendulum-readings">{pendulumReadings.map((reading) => <span key={reading.trial}>Trial {reading.trial}: L {reading.length.toFixed(2)} m · T {reading.period.toFixed(3)} s</span>)}</div></div><div className="result-measure"><span>OBSERVATIONS</span><b>{pendulumReadings.length} entries</b></div><span className="saved-badge"><Icon name="check" size={13} /> Saved</span></article>}
-    {completedExperiments.length ? <div className="results-list">{completedExperiments.map((experiment) => <article className="result-card" key={experiment.id}><span className={`dashboard-experiment-icon ${experiment.accent}`}><Icon name={experiment.icon} size={20} /></span><div className="result-main"><div className="dashboard-card-meta"><span>{experiment.topic}</span><span className="meta-dot">·</span><span>{experiment.difficulty}</span></div><h3>{experiment.name}</h3><p>Completed yesterday · Your notes and measurements are saved.</p></div><div className="result-measure"><span>OBSERVATIONS</span><b>4 entries</b></div><span className="saved-badge"><Icon name="check" size={13} /> Saved</span></article>)}</div> : <div className="dashboard-empty"><Icon name="chart" size={20} /><b>No saved results yet</b><span>Complete a practical and your results will show here.</span></div>}
-    <p className="demo-note"><Icon name="spark" size={15} /> Sample dashboard data is shown for this demo. Experiment measurements will be added with the lab workspace.</p>
+    {pendulumReadings.length === 0 && <div className="dashboard-empty"><Icon name="chart" size={20} /><b>No saved results yet</b><span>Record a valid reading in the Simple Pendulum practical and it will show here.</span></div>}
   </section>
 }
 
@@ -568,9 +559,19 @@ function SettingsPage({ student, onProfileChange }: { student: StudentProfile; o
 
 export default function StudentDashboard({ view, onViewChange, student, onProfileChange }: StudentDashboardProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [selectedExperimentId, setSelectedExperimentId] = useState<string | null>(null)
   const [, refreshProgress] = useReducer((revision: number) => revision + 1, 0)
   const pendulumProgress = readStudentPendulumProgress(student)
   const heading = viewTitles[view]
+  const handleViewChange = (nextView: DashboardView) => {
+    if (nextView !== 'library') setSelectedExperimentId(null)
+    onViewChange(nextView)
+  }
+  const openExperiment = (experimentId: string) => {
+    setSelectedExperimentId(experimentId)
+    onViewChange('library')
+  }
+  const selectedExperiment = experiments.find((experiment) => experiment.id === selectedExperimentId)
 
   useEffect(() => {
     return subscribeToStudentProgress(refreshProgress)
@@ -578,14 +579,14 @@ export default function StudentDashboard({ view, onViewChange, student, onProfil
 
   return (
     <div className="dashboard-shell">
-      <Sidebar view={view} onViewChange={onViewChange} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      <Sidebar view={view} onViewChange={handleViewChange} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="dashboard-main">
-        <DashboardTopbar onMenuClick={() => setSidebarOpen(true)} onViewChange={onViewChange} student={student} />
+        <DashboardTopbar onMenuClick={() => setSidebarOpen(true)} onViewChange={handleViewChange} student={student} />
         <main className="dashboard-content">
           <a className="dashboard-home-link" href="#top"><Icon name="home" size={14} /> Back to PhysLab homepage</a>
           {view !== 'dashboard' && <div className="dashboard-page-title"><div><span className="panel-kicker">PHYSICS LEARNING SPACE</span><h1>{heading.title}</h1><p>{heading.subtitle}</p></div></div>}
-          {view === 'dashboard' && <DashboardHome onViewChange={onViewChange} student={student} progress={pendulumProgress} />}
-          {view === 'library' && <ExperimentLibrary student={student} />}
+          {view === 'dashboard' && <DashboardHome onViewChange={handleViewChange} onStartPractical={() => openExperiment('simple-pendulum')} onOpenExperiment={openExperiment} student={student} progress={pendulumProgress} />}
+          {view === 'library' && (selectedExperiment ? <ExperimentDetails item={selectedExperiment} student={student} onBack={() => setSelectedExperimentId(null)} /> : <ExperimentLibrary onOpenExperiment={openExperiment} />)}
           {view === 'progress' && <ProgressPage progress={pendulumProgress} />}
           {view === 'results' && <ResultsPage progress={pendulumProgress} />}
           {view === 'settings' && <SettingsPage student={student} onProfileChange={onProfileChange} />}

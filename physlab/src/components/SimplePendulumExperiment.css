@@ -72,6 +72,13 @@
 .mobile-reading-period b { color:#8ce7dd; font:600 12px 'DM Mono',monospace; text-align:right; }
 .mobile-reading-period b.is-empty { color:#a0aeb4; font:11px 'DM Sans',sans-serif; }
 .mobile-reading-empty { margin:0; padding:16px 12px; border:1px dashed rgba(160,190,207,.14); border-radius:5px; color:#98adb5; font-size:12px; text-align:center; }
+.simulation-clock { flex-wrap:wrap; justify-content:flex-end; gap:3px 6px; padding:6px 9px; border:1px solid rgba(98,225,235,.16); border-radius:4px; background:rgba(47,151,174,.06); }
+.simulation-clock span { color:#89a4ac; font:8px 'DM Mono',monospace; letter-spacing:.35px; }
+.simulation-clock b { color:#c9f6f6; font:600 13px 'DM Mono',monospace; }
+.simulation-clock.is-counting { border-color:rgba(98,225,235,.42); background:rgba(47,151,174,.13); box-shadow:0 0 10px rgba(47,151,174,.1); }
+.simulation-clock.is-counting svg { animation:clock-pulse 1s ease-in-out infinite alternate; }
+@keyframes clock-pulse { to { opacity:.45; } }
+.period-equation > small { display:block; margin-top:7px; color:#86a5ae; font-size:10px; line-height:1.5; }
 .add-reading-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:0 0 10px; padding:11px 12px; border:1px solid rgba(98,225,235,.16); border-radius:5px; background:rgba(47,151,174,.055); }
 .add-reading-toolbar > div { display:grid; gap:4px; }
 .add-reading-toolbar b { color:#d9edef; font:600 12px 'Manrope',sans-serif; }

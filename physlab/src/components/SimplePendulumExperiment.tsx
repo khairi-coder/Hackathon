@@ -393,12 +393,19 @@ export default function SimplePendulumExperiment({ experiment, onBack, student }
   }), [readings])
 
   const addReading = () => {
+    const measuredTime = isRunning ? elapsedRef.current : elapsedSeconds
+    const measuredOscillations = Math.floor(measuredTime / period)
+    if (isRunning) {
+      elapsedRef.current = measuredTime
+      setElapsedSeconds(measuredTime)
+      setIsRunning(false)
+    }
     updateStudentPendulumProgress(student, { assessmentScore: null, assessmentSubmittedAt: null })
     setReadings((current) => [...current, {
       id: crypto.randomUUID(),
       length: length.toFixed(2),
-      oscillations: '10',
-      totalTime: '',
+      oscillations: measuredOscillations > 0 ? String(measuredOscillations) : '10',
+      totalTime: measuredOscillations > 0 ? measuredTime.toFixed(2) : '',
     }])
   }
 
@@ -458,19 +465,19 @@ export default function SimplePendulumExperiment({ experiment, onBack, student }
 
       <div className="pendulum-lab-grid">
         <section className="pendulum-simulation-panel" aria-label="Pendulum simulation">
-          <div className="pendulum-panel-heading"><div><span className="panel-kicker">LIVE SIMULATION</span><h2>Pendulum motion</h2></div><span className="simulation-clock"><Icon name="clock" size={14} /> {elapsedSeconds.toFixed(1)} s</span></div>
+          <div className="pendulum-panel-heading"><div><span className="panel-kicker">LIVE SIMULATION</span><h2>Pendulum motion</h2></div><span className={`simulation-clock${isRunning ? ' is-counting' : ''}`}><Icon name="clock" size={14} /><span>{isRunning ? 'ELAPSED TIME' : 'PAUSED TIME'}</span><b>{elapsedSeconds.toFixed(2)} s</b></span></div>
           <PendulumDiagram length={length} releaseAngle={releaseAngle} currentAngle={currentAngle} elapsedSeconds={elapsedSeconds} />
           <div className="apparatus-legend" aria-label="Visible apparatus in the setup">{experiment.equipment.map((item) => <span key={item.name}><i />{item.name}</span>)}</div>
-          <div className="simulation-readouts"><div><span>INSTANT ANGLE</span><b>{currentAngle.toFixed(1)}°</b></div><div><span>PERIOD (MODEL)</span><b>{period.toFixed(3)} s</b></div><div><span>FULL OSCILLATIONS</span><b>{completedOscillations}</b></div></div>
+          <div className="simulation-readouts"><div><span>INSTANT ANGLE</span><b>{currentAngle.toFixed(1)}°</b></div><div><span>MODEL PERIOD · L = {length.toFixed(2)} m</span><b>{period.toFixed(3)} s</b></div><div><span>FULL OSCILLATIONS</span><b>{completedOscillations}</b></div></div>
           <div className="simulation-controls"><button className="simulation-start-button" onClick={() => setIsRunning(true)} disabled={isRunning}><Icon name="play" size={15} /> Start</button><button onClick={pauseSimulation} disabled={!isRunning}><Icon name="activity" size={15} /> Pause</button><button onClick={resetSimulation}><Icon name="x" size={15} /> Reset</button></div>
-          <p className="simulation-hint">Pause the motion before changing the setup. Use the elapsed timer to measure a set of oscillations.</p>
+          <p className="simulation-hint">Elapsed time counts while the pendulum runs. Click “Add row to table” to stop the timer and copy its time and completed swings into your reading.</p>
         </section>
 
         <aside className="pendulum-control-panel">
           <div className="pendulum-panel-heading"><div><span className="panel-kicker">SETUP VARIABLES</span><h2>Adjust the pendulum</h2></div><Icon name="settings" size={18} /></div>
           <label className="pendulum-range-control"><span><b>Pendulum length</b><strong>{length.toFixed(2)} m</strong></span><input type="range" min={MIN_LENGTH} max={MAX_LENGTH} step="0.05" value={length} disabled={isRunning} onChange={(event) => changeLength(Number(event.target.value))} /><small>Pivot to centre of bob · {MIN_LENGTH.toFixed(1)}–{MAX_LENGTH.toFixed(1)} m</small></label>
           <label className="pendulum-range-control"><span><b>Release angle</b><strong>{releaseAngle}°</strong></span><input type="range" min={MIN_ANGLE} max={MAX_ANGLE} step="1" value={releaseAngle} disabled={isRunning} onChange={(event) => changeAngle(Number(event.target.value))} /><small>Small angle keeps the model close to simple harmonic motion.</small></label>
-          <div className="period-equation"><span>IDEAL PERIOD · SMALL-ANGLE MODEL</span><b>T = 2π √(L / g)</b><p>g = {GRAVITY} m/s² · Predicted T = {period.toFixed(3)} s</p></div>
+          <div className="period-equation"><span>IDEAL PERIOD · SMALL-ANGLE MODEL</span><b>T = 2π √(L / g)</b><p>L = {length.toFixed(2)} m · g = {GRAVITY} m/s² · Predicted T = {period.toFixed(3)} s</p><small>Move the length slider to change the period. Release angle changes swing width, not this model period.</small></div>
           <div className="setup-reminder"><Icon name="spark" size={15} /><span>Release the bob from rest. Changing length changes the period; changing angle mainly changes the swing amplitude.</span></div>
         </aside>
       </div>
@@ -478,8 +485,8 @@ export default function SimplePendulumExperiment({ experiment, onBack, student }
       <section className="observation-panel" aria-labelledby="observations-title">
         <div className="pendulum-section-heading"><div><span className="panel-kicker">YOUR MEASUREMENTS</span><h2 id="observations-title">Observation table</h2><p>Enter the time you measure for each trial. Period is calculated from your values.</p></div><div className="observation-actions"><button className="pendulum-secondary-button" onClick={() => exportReadings(readings)} disabled={readings.length === 0}><Icon name="chart" size={15} /> Export CSV</button>{readings.length > 0 && <button className="pendulum-clear-button" onClick={() => setConfirmClearReadings(true)}><Icon name="x" size={14} /> Clear my record</button>}</div></div>
         {confirmClearReadings && <div className="clear-record-confirmation" role="alert"><div><b>Clear all recorded readings?</b><p>This removes every trial from the table and clears the graph. You can’t undo this.</p></div><div><button className="pendulum-secondary-button" onClick={() => setConfirmClearReadings(false)}>Keep readings</button><button className="pendulum-clear-button is-confirm" onClick={clearReadings}>Clear record</button></div></div>}
-        <div className="recording-guide-grid"><article className="recording-howto"><span className="panel-kicker">HOW TO RECORD A READING</span><ol><li><b>Set the pendulum length</b> with the length slider. Measure from the pivot to the centre of the bob.</li><li><b>Start the simulation</b> and count complete back-and-forth swings.</li><li><b>Measure the total time</b> for those swings with the simulation timer.</li><li><b>Click Add reading</b> and enter the length, number of swings, and total time.</li><li><b>Repeat at a different length</b> so you can compare the periods.</li></ol></article><aside className="recording-example"><span className="panel-kicker">EXAMPLE ONLY · NOT SAVED</span><h3>One example reading</h3><div className="recording-example-values"><span>Length <b>0.50 m</b></span><span>Swings <b>10</b></span><span>Total time <b>14.2 s</b></span></div><div className="recording-period-rule"><b>Period = total time ÷ number of complete swings.</b><p>PhysLab calculates it automatically when you enter your reading.</p><strong>14.2 s ÷ 10 = 1.42 s</strong></div></aside></div>
-        <div className="add-reading-toolbar"><div><b>Add a reading to the table</b><span>This adds a new blank trial row below. Fill in its length, swing count and measured time.</span></div><button className="pendulum-primary-button" onClick={addReading}><Icon name="spark" size={15} /> Add row to table</button></div>
+        <div className="recording-guide-grid"><article className="recording-howto"><span className="panel-kicker">HOW TO RECORD A READING</span><ol><li><b>Set the pendulum length</b> with the length slider. Measure from the pivot to the centre of the bob.</li><li><b>Start the simulation</b> and count complete back-and-forth swings.</li><li><b>Measure the total time</b> for those swings with the simulation timer.</li><li><b>Click Add row to table.</b> PhysLab stops the timer and copies the current length, complete swings and elapsed time into the row. You can edit these values.</li><li><b>Repeat at a different length</b> so you can compare the periods.</li></ol></article><aside className="recording-example"><span className="panel-kicker">EXAMPLE ONLY · NOT SAVED</span><h3>One example reading</h3><div className="recording-example-values"><span>Length <b>0.50 m</b></span><span>Swings <b>10</b></span><span>Total time <b>14.2 s</b></span></div><div className="recording-period-rule"><b>Period = total time ÷ number of complete swings.</b><p>PhysLab calculates it automatically when you enter your reading.</p><strong>14.2 s ÷ 10 = 1.42 s</strong></div></aside></div>
+        <div className="add-reading-toolbar"><div><b>Add a reading to the table</b><span>{isRunning ? 'The timer is counting. Click below to stop it and save the elapsed seconds and completed swings.' : elapsedSeconds > 0 ? `Timer paused at ${elapsedSeconds.toFixed(2)} seconds and ${completedOscillations} complete swings. Add these values to a trial or reset for another run.` : 'Start the simulation timer, then click below after your timed swings. Elapsed seconds and completed swings will be copied into the new trial row.'}</span></div><button className="pendulum-primary-button" onClick={addReading}><Icon name={isRunning ? 'activity' : 'spark'} size={15} /> {isRunning ? 'Stop and add reading' : 'Add row to table'}</button></div>
         <div className="observation-table-wrap observation-desktop-table"><table className="observation-table"><thead><tr><th>Trial</th><th>Length (m)</th><th>Oscillations</th><th>Total time (s)</th><th>Period (s)</th><th><span className="visually-hidden">Actions</span></th></tr></thead><tbody>
           {readings.length === 0 ? <tr><td className="observation-empty-cell" colSpan={6}>No readings yet. Add a trial after measuring the pendulum.</td></tr> : readings.map((reading, index) => {
             const readingPeriod = calculatePeriod(reading.totalTime, reading.oscillations)

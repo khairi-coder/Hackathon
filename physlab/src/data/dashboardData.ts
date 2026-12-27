@@ -32,7 +32,7 @@ export type Activity = {
 }
 
 // Sample dashboard content lives here so a future API can replace one data source.
-export const experiments: Experiment[] = [
+const experimentCatalog: Experiment[] = [
   {
     id: 'simple-pendulum',
     name: 'Simple Pendulum',
@@ -158,32 +158,9 @@ export const experiments: Experiment[] = [
   },
 ]
 
-export const recentActivities: Activity[] = [
-  {
-    id: 'activity-1',
-    experimentId: 'simple-pendulum',
-    action: 'Continued',
-    when: 'Today · 10:42 AM',
-    detail: 'You’re 65% through this practical.',
-  },
-  {
-    id: 'activity-2',
-    experimentId: 'ohms-law',
-    action: 'Completed',
-    when: 'Yesterday · 4:18 PM',
-    detail: 'Your final resistance calculation is saved.',
-  },
-  {
-    id: 'activity-3',
-    experimentId: 'hookes-law',
-    action: 'Opened',
-    when: 'Monday · 1:06 PM',
-    detail: 'A new practical is ready when you are.',
-  },
-]
+// Only the Simple Pendulum is enabled for this hackathon build.
+export const experiments = experimentCatalog.filter((experiment) => experiment.id === 'simple-pendulum')
 
 export const learningProgress = [
-  { topic: 'Mechanics', value: 72, color: 'blue' },
-  { topic: 'Electricity', value: 48, color: 'violet' },
-  { topic: 'Waves & optics', value: 26, color: 'cyan' },
+  { topic: 'Mechanics', value: 0, color: 'blue' },
 ]
