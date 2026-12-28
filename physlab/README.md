@@ -1,75 +1,80 @@
-# React + TypeScript + Vite
+# PhysLab
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+An interactive virtual physics laboratory designed to make practical physics learning more accessible, engaging and understandable.
 
-Currently, two official plugins are available:
+## About the Project
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+PhysLab was developed to help students practise physics experiments when access to physical laboratory equipment is limited.
 
-## React Compiler
+The project currently focuses on the Simple Pendulum experiment, allowing students to explore the simulation, collect observations and interpret experimental results.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## The Problem
 
-## Expanding the ESLint configuration
+Many students have limited opportunities to practise physics experiments before examinations.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+PhysLab aims to bridge the gap between theoretical learning and practical experience.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+## Features
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- Interactive pendulum simulation
+- Laboratory equipment identification
+- Adjustable pendulum length and starting angle
+- Experiment controls
+- Observation and results table
+- Graph visualisation
+- Post-experiment assessment
+- Responsive interface
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Technologies Used
 
-```
+- React
+- TypeScript
+- HTML
+- CSS
+- Vite
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Live Demo
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+[Launch PhysLab](https://khairi-coder.github.io/Hackathon/)
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Getting Started
 
-```
+### Prerequisites
+
+- Node.js
+- npm
+
+### Installation
+
+1. Clone the repository.
+
+   `git clone https://github.com/khairi-coder/Hackathon.git`
+
+2. Navigate to the project folder.
+
+   `cd Hackathon/physlab`
+
+3. Install dependencies.
+
+   `npm install`
+
+4. Start the development server.
+
+   `npm run dev`
+
+## AI-Assisted Development
+
+ChatGPT was used for project planning and feature development, while Codex in VS Code assisted with implementation and debugging.
+
+I directed the project, tested the application and refined its features throughout development.
+
+## Future Improvements
+
+- Additional physics experiments
+- Improved simulation interactions
+- Expanded student assessments
+- Enhanced progress tracking
+
+## Hackathon
+
+Developed for ConstructEd 2026.
